@@ -1,0 +1,18 @@
+code,from_unit,to_unit,min_value,max_value,factor,add_after,rule,why
+4548-4,mmol/mol,%,,,0.09148,2.152,UNIT_CONVERTED,HbA1c IFCC to NGSP master equation
+10834-0,g/L,g/dL,,10,1,0,UNIT_LABEL_CORRECTED,"Globulin near 2-4 is already g/dL; the g/L label is wrong"
+10834-0,g/L,g/dL,10,,0.1,0,UNIT_CONVERTED,Globulin near 20-40 really is g/L
+2885-2,g/dL,g/dL,20,,0.1,0,UNIT_LABEL_CORRECTED,"Total protein near 60-80 is g/L; the g/dL label is wrong"
+33914-3,mL/min,mL/min/{1.73_m2},,,1,0,UNIT_LABEL_CORRECTED,LOINC 33914-3 is by definition per 1.73 square metres
+2339-0,mmol/L,mg/dL,,,18.016,0,UNIT_CONVERTED,Glucose
+2345-7,mmol/L,mg/dL,,,18.016,0,UNIT_CONVERTED,Glucose
+2093-3,mmol/L,mg/dL,,,38.67,0,UNIT_CONVERTED,Cholesterol
+2085-9,mmol/L,mg/dL,,,38.67,0,UNIT_CONVERTED,HDL cholesterol
+18262-6,mmol/L,mg/dL,,,38.67,0,UNIT_CONVERTED,LDL cholesterol
+2571-8,mmol/L,mg/dL,,,88.57,0,UNIT_CONVERTED,Triglycerides
+38483-4,umol/L,mg/dL,,,0.01131,0,UNIT_CONVERTED,Creatinine
+2160-0,umol/L,mg/dL,,,0.01131,0,UNIT_CONVERTED,Creatinine
+*,g/L,g/dL,,,0.1,0,UNIT_CONVERTED,Same quantity
+*,[lb_av],kg,,,0.45359237,0,UNIT_CONVERTED,Same quantity
+*,[in_i],cm,,,2.54,0,UNIT_CONVERTED,Same quantity
+*,[degF],Cel,,,0.5555555556,-17.7777777778,UNIT_CONVERTED,Same quantity

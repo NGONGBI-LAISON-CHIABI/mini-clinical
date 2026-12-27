@@ -1,0 +1,11 @@
+# Never commit data, results or keys
+*.csv
+!src/miniclinical/reference/*.csv
+*.zip
+*.duckdb
+*.duckdb.wal
+*.key
+output/
+.venv/
+__pycache__/
+.pytest_cache/

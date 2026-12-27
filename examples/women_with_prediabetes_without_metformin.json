@@ -1,0 +1,7 @@
+{
+  "sex": "F",
+  "criteria": [
+    {"type": "diagnosis", "code": "15777000"},
+    {"type": "drug", "name": "metformin", "exclude": true}
+  ]
+}
