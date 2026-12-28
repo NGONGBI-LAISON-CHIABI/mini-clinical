@@ -2,6 +2,16 @@
 
 Turns four raw patient CSV files into one clean, private dataset that only answers with counts.
 
+**Research question:** 66 adults with type 2 diabetes had an HbA1c above 5.7% after their first metformin date.
+
+```mermaid
+flowchart LR
+  A[Four CSV files] --> B[Load] --> C[Clean] --> D[Replace identities<br>and shift dates] --> E{Rows add up?<br>No identity found?}
+  E -- yes --> F[(Private dataset)] --> G[Web page and API:<br>counts of 10 or more]
+  E -- no --> H[Stop, publish nothing]
+  B & C -.-> R[Removed rows,<br>with reasons]
+```
+
 ## Set up (tested on Linux)
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). It also fetches Python if you need it.
@@ -28,11 +38,12 @@ made-up IDs. **Never share it or commit it.** Use `--key-file` to keep it elsewh
 ## Ask questions
 
 ```bash
-uv run miniclinical serve          # then open http://127.0.0.1:8000
+uv run miniclinical serve          # web page: http://127.0.0.1:8000, API: http://127.0.0.1:8000/docs
 uv run miniclinical ask examples/women_with_prediabetes_without_metformin.json
 ```
 
-If port 8000 is already in use, add `--port 8001` and open that port instead. The web page needs no internet.
+The page answers the research question, builds new questions from menus and shows the data quality report. It needs
+no internet. If port 8000 is already in use, add `--port 8001`.
 
 A question has an optional `index` (the first time something happened) and up to six `criteria`:
 
@@ -60,21 +71,34 @@ uv run miniclinical bad-inputs
 uv run pytest
 ```
 
-Both use invented patients only, so they need no data.
+Both use invented patients only, so they need no data. The tests include damaged files, every limit in the research
+question, and random folders where the pipeline must agree with a separate plain Python calculation. To run that
+calculation on the real files:
+
+```bash
+uv run python tests/plain_answer.py /path/to/coherent-clinical-data-csv
+```
+
+Before changing code, run the same checks as GitHub:
+
+```bash
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+```
 
 ## Where things are
 
 | File in `src/miniclinical/` | Job |
 |---|---|
 | `ingest.py` | Load the files, log unreadable lines |
-| `normalize.py` | Cleaning rules |
-| `drugs.py` | Generic drug names |
+| `normalize.py`, `units.py`, `drugs.py` | Cleaning rules, one unit per lab test, generic drug names |
+| `rules.py` | The name and explanation of every rule |
 | `privacy.py` | Made-up IDs, date shifting, self-audit |
 | `query.py`, `api.py` | Counting, refusing, web service |
 | `pipeline.py`, `cli.py` | Run the steps in order; the commands |
 | `badinputs.py` | The bad input demo |
+| `database.py`, `reference.py` | Small helpers: DuckDB queries, loading the tables below |
 | `reference/*.csv` | Units, conversions, limits and brand names, editable without touching code |
-| `static/` | Swagger UI 5.36.0 (Apache-2.0), the files behind the web page |
+| `static/` | The web page, and Swagger UI 5.36.0 (Apache-2.0) for the API page |
 
 See [DESIGN.md](DESIGN.md) for the one-page design and AI log, and [RULES.md](RULES.md) for each rule and why.
 

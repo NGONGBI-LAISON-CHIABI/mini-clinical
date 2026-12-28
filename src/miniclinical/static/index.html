@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Clinical Data Platform</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <strong>Mini Clinical Data Platform</strong>
+  <nav><a href="#answer">Research question</a><a href="#ask">Ask a question</a><a href="#quality">Data quality</a><a href="/docs">API</a></nav>
+</header>
+<main>
+  <section id="answer">
+    <h1>How many adults with type 2 diabetes had an HbA1c above 5.7% after starting metformin?</h1>
+    <p class="figure" id="research" aria-live="polite">Counting…</p>
+    <p class="muted">Aged 18 or over on the date of their first metformin prescription. The test must be on a later day.
+      The diabetes diagnosis can have any date.</p>
+  </section>
+
+  <section id="ask">
+    <h2>Ask a question</h2>
+    <p class="muted">You get a number of patients, never a record. If fewer than 10 match, no number is given.</p>
+    <form id="form">
+      <label class="line">Count
+        <select id="sex"><option value="">all patients</option><option value="F">female patients</option><option value="M">male patients</option></select>
+      </label>
+      <fieldset>
+        <legend>Starting point <span class="muted">(optional)</span></legend>
+        <label class="line"><input type="checkbox" id="use-index"> Measure time from the first record of something</label>
+        <div id="index" class="row" hidden></div>
+      </fieldset>
+      <fieldset>
+        <legend>Conditions <span class="muted">(all must be true)</span></legend>
+        <div id="criteria"></div>
+        <button type="button" id="add" class="plain">Add a condition</button>
+      </fieldset>
+      <button type="submit" id="submit" disabled>Count patients</button>
+    </form>
+    <div id="result" class="result" role="status" hidden></div>
+    <details><summary>Show the API request</summary><pre id="request"></pre></details>
+  </section>
+
+  <section id="quality">
+    <h2>Data quality</h2>
+    <p class="muted" id="audit">Loading the pipeline report…</p>
+    <div class="scroll"><table id="files"></table></div>
+    <h3>What each rule did</h3>
+    <div class="scroll"><table id="rules"></table></div>
+  </section>
+</main>
+<footer>Synthetic patients only. Data: Coherent Data Set, MITRE, CC BY 4.0.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

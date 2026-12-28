@@ -14,7 +14,7 @@ Row counts are for the hackathon data. Rules at zero are there for other folders
 | Missing or non-numeric result | 0 | Nothing to compare |
 | Missing or unknown unit | 0 | Guessing a unit can turn a normal result into a high one |
 | Implausible value | 0 | For example, an HbA1c of 48 % is really 48 mmol/mol |
-| Unreadable line | 0 | Wrong number of columns or broken text |
+| Unreadable line | 0 | Wrong number of columns, broken text or a quote mark that never closes. Only that line is lost |
 
 **Near-repeats are kept.** 8,548 prescriptions share patient, drug and start time with another row but differ
 elsewhere. Urine appearance and urine odor share one LOINC code, so removing repeats by code would delete real results.
@@ -27,7 +27,7 @@ elsewhere. Urine appearance and urine odor share one LOINC code, so removing rep
 | Generic drug name | 371,210 | Brand, strength, form and salt removed. Combinations keep every ingredient |
 | Unit label corrected | 40,186 | See below |
 | Description standardized | 15,556 | One name per code |
-| Unit spelling | 59 | Such as `[iU]/L` and `U/L` |
+| Unit spelling | 59 | Such as `[iU]/L` and `U/L`. Capital letters do not matter |
 | The word "null" as a unit | 1,539 | Treated as blank |
 | Rare text hidden | 2,233 | See Privacy |
 
@@ -61,8 +61,8 @@ Blank stop dates mean "still going on". A blank ZIP, maiden name or passport is 
 
 ## Several queries that together reveal one person
 
-The danger is subtraction. Our own data shows it: the research question gives 66, and including same-day tests
-gives 70. Both are allowed, yet together they reveal a group of 4. This is **not coded**. We would add, in this order:
+The danger is subtraction. Ask for tests "after" the first metformin date, then "on or after" it. Both counts can be
+large enough to allow, yet the difference may be a handful of people. This is **not coded**. We would add, in this order:
 
 1. **Named users and a query log**, so related questions can be seen together.
 2. **An overlap check.** Before answering, compare the matching patients with that user's earlier answers. Refuse if

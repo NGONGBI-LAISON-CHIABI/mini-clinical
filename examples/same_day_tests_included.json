@@ -1,7 +1,0 @@
-{
-  "index": {"type": "drug", "name": "metformin", "min_age": 18},
-  "criteria": [
-    {"type": "diagnosis", "code": "44054006"},
-    {"type": "lab", "code": "4548-4", "op": ">", "value": 5.7, "when": "on_or_after"}
-  ]
-}

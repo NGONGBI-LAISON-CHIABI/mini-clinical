@@ -1,18 +1,21 @@
 import csv
+import random
+from datetime import date, timedelta
 
 import duckdb
 import pytest
+from plain_answer import plain_answer
 
 from miniclinical import badinputs as bad
 from miniclinical.api import research_question
 from miniclinical.drugs import generic_name
 from miniclinical.ingest import InputError
-from miniclinical.normalize import read_reference
 from miniclinical.pipeline import OUTPUTS, run
 from miniclinical.privacy import PrivacyError
 from miniclinical.query import Question, answer, exact_count
+from miniclinical.reference import read_reference
 
-BRANDS = {r["brand"]: r["generic"] for r in read_reference("brand_names.csv")}
+BRANDS = {r["brand"]: r["generic"] for r in read_reference("brand_names")}
 
 
 def build(tmp_path, rows, out="out"):
@@ -38,18 +41,21 @@ def test_all_bad_inputs_are_handled():
     assert bad.demo(say=lambda _: None)
 
 
-@pytest.mark.parametrize("change, counts", [
-    ({}, True),
-    ({"value": "5.7"}, False),                                   # strictly above
-    ({"value": "5.8"}, True),
-    ({"date": "2010-03-01T23:59:59Z"}, False),                   # later the same day
-    ({"date": "2010-03-02T00:00:00Z"}, True),                    # the next day, even minutes later
-    ({"date": "2010-03-02T00:30:00+05:30"}, True),               # date as written, not converted
-    ({"born": "1992-03-01"}, True),                              # 18th birthday
-    ({"born": "1992-03-02"}, False),                             # one day short of 18
-    ({"value": "38", "unit": "mmol/mol"}, False),                # 5.63 %
-    ({"value": "39", "unit": "mmol/mol"}, True),                 # 5.72 %
-])
+@pytest.mark.parametrize(
+    "change, counts",
+    [
+        ({}, True),
+        ({"value": "5.7"}, False),  # strictly above
+        ({"value": "5.8"}, True),
+        ({"date": "2010-03-01T23:59:59Z"}, False),  # later the same day
+        ({"date": "2010-03-02T00:00:00Z"}, True),  # the next day, even minutes later
+        ({"date": "2010-03-02T00:30:00+05:30"}, True),  # date as written, not converted
+        ({"born": "1992-03-01"}, True),  # 18th birthday
+        ({"born": "1992-03-02"}, False),  # one day short of 18
+        ({"value": "38", "unit": "mmol/mol"}, False),  # 5.63 %
+        ({"value": "39", "unit": "mmol/mol"}, True),  # 5.72 %
+    ],
+)
 def test_edges_of_the_research_question(tmp_path, change, counts):
     rows = bad.good_rows()
     add(rows, 50, **change)
@@ -105,13 +111,15 @@ def test_repeated_patient_rows(tmp_path):
 
 def test_line_numbers_stay_right_after_an_unreadable_line(tmp_path):
     rows = bad.good_rows()
-    rows["observations"].insert(0, bad.hba1c(1) + ["extra"])     # line 2
-    rows["observations"].append(bad.hba1c(1, "word"))            # last line
+    rows["observations"].insert(0, [*bad.hba1c(1), "extra"])  # line 2
+    rows["observations"].append(bad.hba1c(1, "word"))  # last line
     _, con = build(tmp_path, rows)
     con.close()
-    with open(tmp_path / "out" / "removed_rows.csv", newline="") as handle:
+    with (tmp_path / "out" / "removed_rows.csv").open(newline="") as handle:
         assert [(r["line"], r["rule"]) for r in csv.DictReader(handle)] == [
-            ("2", "UNREADABLE_LINE"), (str(bad.GOOD_PATIENTS + 3), "NOT_A_NUMBER")]
+            ("2", "UNREADABLE_LINE"),
+            (str(bad.GOOD_PATIENTS + 3), "NOT_A_NUMBER"),
+        ]
 
 
 def test_no_identifier_reaches_any_output_file(tmp_path):
@@ -134,8 +142,8 @@ def test_self_audit_blocks_a_leak_and_keeps_the_old_output(tmp_path):
     con.close()
     before = (tmp_path / "out" / "clinical.duckdb").read_bytes()
     rows = bad.good_rows()
-    rows["medications"][0][11] = rows["patients"][0][3]          # an SSN in the reason code column
-    with pytest.raises(PrivacyError, match="SSN in medications.reason_code"):
+    rows["medications"][0][11] = rows["patients"][0][3]  # an SSN in the reason code column
+    with pytest.raises(PrivacyError, match=r"SSN in medications\.reason_code"):
         build(tmp_path, rows)
     assert (tmp_path / "out" / "clinical.duckdb").read_bytes() == before
 
@@ -150,7 +158,8 @@ def test_ids_and_shifts_are_stable_and_shifts_are_equal_within_a_patient(tmp_pat
         gaps = one.execute(
             """SELECT DISTINCT m.start_date - c.start_date, o.date - m.start_date, c.start_date - p.birth_date
                FROM patients p JOIN conditions c USING (patient_id) JOIN medications m USING (patient_id)
-               JOIN observations o USING (patient_id)""").fetchall()
+               JOIN observations o USING (patient_id)"""
+        ).fetchall()
         assert len(gaps) == 1
         assert one.execute("SELECT count(DISTINCT birth_date) FROM patients").fetchone()[0] > 1
 
@@ -159,7 +168,7 @@ def test_missing_file_or_column_is_explained(tmp_path):
     folder = bad.write_folder(tmp_path / "data", bad.good_rows())
     (folder / "conditions.csv").unlink()
     (folder / "patients.csv").write_text("Id,FIRST\n")
-    with pytest.raises(InputError, match="no column.*conditions.csv is missing"):
+    with pytest.raises(InputError, match=r"no column.*conditions\.csv is missing"):
         run(folder, tmp_path / "out", tmp_path / "k.key")
 
 
@@ -177,14 +186,93 @@ def test_nine_is_refused_and_ten_is_answered(tmp_path):
         assert answer(con, nine) == answer(con, unknown)
 
 
-@pytest.mark.parametrize("text, name", [
-    ("24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet", "metformin"),
-    ("Metformin hydrochloride 500 MG / sitagliptin 50 MG Oral Tablet", "metformin / sitagliptin"),
-    ("Yaz 28 Day Pack", "drospirenone / ethinyl estradiol"),
-    ("Carbamazepine[Tegretol]", "carbamazepine"),
-    ("Pulmozyme (Dornase Alfa)", "dornase alfa"),
-    ("120 ACTUAT Fluticasone propionate 0.044 MG/ACTUAT Metered Dose Inhaler", "fluticasone"),
-    ("Acetaminophen/Hydrocodone", "acetaminophen / hydrocodone"),
-])
+@pytest.mark.parametrize(
+    "text, name",
+    [
+        ("24 HR Metformin hydrochloride 500 MG Extended Release Oral Tablet", "metformin"),
+        ("Metformin hydrochloride 500 MG / sitagliptin 50 MG Oral Tablet", "metformin / sitagliptin"),
+        ("Yaz 28 Day Pack", "drospirenone / ethinyl estradiol"),
+        ("Carbamazepine[Tegretol]", "carbamazepine"),
+        ("Pulmozyme (Dornase Alfa)", "dornase alfa"),
+        ("120 ACTUAT Fluticasone propionate 0.044 MG/ACTUAT Metered Dose Inhaler", "fluticasone"),
+        ("Acetaminophen/Hydrocodone", "acetaminophen / hydrocodone"),
+        ("METFORMIN HCL 500 MG TAB", "metformin"),
+        ("metformin ER 500mg tablet", "metformin"),
+        ("Glucophage XR 500 MG", "metformin"),
+    ],
+)
 def test_generic_names(text, name):
     assert generic_name(text, BRANDS) == name
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_pipeline_agrees_with_a_separate_plain_python_answer(tmp_path, seed):
+    """Random patients placed close to every limit: age 18, value 5.7 and the first metformin date."""
+    pick, rows = random.Random(seed), {table: [] for table in bad.HEADERS}
+    for n in range(1, 121):
+        start = date(2010, 1, 1) + timedelta(pick.randrange(1500))
+        rows["patients"].append(bad.patient(n, str(start - timedelta(18 * 365 + pick.randrange(-6, 16)))))
+        if pick.random() < 0.8:
+            rows["conditions"].append(bad.diabetes(n))
+        for _ in range(pick.randrange(3)):
+            rows["medications"].append(bad.metformin(n, f"{start + timedelta(pick.randrange(4))}T09:00:00Z"))
+        for _ in range(pick.randrange(4)):
+            rows["observations"].append(
+                bad.hba1c(
+                    n, pick.choice(["5.6", "5.7", "5.8"]), date=f"{start + timedelta(pick.randrange(-1, 4))}T10:00:00Z"
+                )
+            )
+    assert count(tmp_path, rows) == plain_answer(tmp_path / "data") > 0
+
+
+@pytest.mark.parametrize(
+    "damage, kept",
+    [
+        (lambda line: line.replace(b"Hemo", b'"Hemo', 1), 0),  # a quote that never closes
+        (lambda line: line.replace(b"Hemo", b"\xff", 1), 0),  # not UTF-8
+        (lambda line: line[:40], 0),  # cut short
+        (lambda line: line.replace(b"Hemoglobin A1c/Hemoglobin.total in Blood", b'"Hemo\nglobin"'), 1),
+        (lambda line: b"", 0),  # a blank line is not a row
+    ],
+)
+def test_a_damaged_line_never_costs_its_neighbours(tmp_path, damage, kept):
+    folder = bad.write_folder(tmp_path / "data", bad.good_rows())
+    lines = (folder / "observations.csv").read_bytes().splitlines()
+    extra = damage(",".join(bad.hba1c(1, "8.8")).encode())
+    (folder / "observations.csv").write_bytes(b"\n".join([*lines[:3], extra, *lines[3:]]) + b"\n")
+    rows = run(folder, tmp_path / "out", tmp_path / "k.key", say=lambda _: None)["files"]["observations"]["rows"]
+    assert rows["kept"] == bad.GOOD_PATIENTS + kept
+    assert rows["in"] == bad.GOOD_PATIENTS + bool(extra)
+    assert rows["in"] == rows["kept"] + rows["removed"]
+
+
+def test_line_numbers_stay_right_after_a_value_with_a_line_break(tmp_path):
+    folder = bad.write_folder(tmp_path / "data", bad.good_rows())
+    name = "Hemoglobin A1c/Hemoglobin.total in Blood"
+    two_lines = ",".join(bad.hba1c(1, "8.8")).replace(name, '"Hemoglobin A1c\nin Blood"')
+    with (folder / "observations.csv").open("a") as handle:
+        handle.write(two_lines + "\n" + ",".join(bad.hba1c(1, "word")) + "\n")
+    run(folder, tmp_path / "out", tmp_path / "k.key", say=lambda _: None)
+    with (tmp_path / "out" / "removed_rows.csv").open(newline="") as handle:
+        assert [(int(r["line"]), r["rule"]) for r in csv.DictReader(handle)] == [
+            (bad.GOOD_PATIENTS + 4, "NOT_A_NUMBER")
+        ]
+
+
+@pytest.mark.parametrize("value, unit, kind", [("54", "mmol/Mol", "numeric"), ("7.1", "%", "text"), ("7.1", "%", "")])
+def test_unit_capitals_and_a_wrong_type_label_do_not_lose_a_result(tmp_path, value, unit, kind):
+    rows = bad.good_rows()
+    add(rows, 50, value=value, unit=unit)
+    rows["observations"][-1][7] = kind
+    assert count(tmp_path, rows) == bad.GOOD_PATIENTS + 1
+
+
+def test_a_combination_is_found_by_ingredient_and_by_full_name(tmp_path):
+    rows = bad.good_rows()
+    for row in rows["medications"]:
+        row[6] = "Metformin hydrochloride 500 MG / sitagliptin 50 MG Oral Tablet"
+    _, con = build(tmp_path, rows)
+    with con:
+        for name in ("metformin", "sitagliptin", "metformin / sitagliptin"):
+            question = Question(criteria=[{"type": "drug", "name": name}])
+            assert answer(con, question) == {"status": "ok", "patients": bad.GOOD_PATIENTS}
