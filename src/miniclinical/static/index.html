@@ -4,54 +4,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini Clinical Data Platform</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/static/logo.svg">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <header class="top">
-  <strong>Mini Clinical Data Platform</strong>
-  <nav><a href="#answer">Research question</a><a href="#ask">Ask a question</a><a href="#quality">Data quality</a><a href="/docs">API</a></nav>
+  <div class="wrap">
+    <a class="brand" href="#answer"><img src="/static/logo.svg" alt="" width="30" height="30">Mini Clinical Data Platform</a>
+    <nav aria-label="Main">
+      <a href="#answer">Answer</a><a href="#ask">Ask a question</a><a href="#quality">Data quality</a><a href="/docs">API</a>
+    </nav>
+  </div>
 </header>
+
 <main>
-  <section id="answer">
-    <h1>How many adults with type 2 diabetes had an HbA1c above 5.7% after starting metformin?</h1>
-    <p class="figure" id="research" aria-live="polite">Counting…</p>
-    <p class="muted">Aged 18 or over on the date of their first metformin prescription. The test must be on a later day.
-      The diabetes diagnosis can have any date.</p>
+  <section id="answer" class="hero">
+    <div class="wrap">
+      <div>
+        <h1>How many adults with type 2 diabetes had an HbA1c above 5.7% after starting metformin?</h1>
+        <ul class="terms">
+          <li><b>Adult</b> 18 or over on the date of the first metformin prescription</li>
+          <li><b>Type 2 diabetes</b> diagnosed on any date</li>
+          <li><b>HbA1c above 5.7%</b> at least once, on a later day than that prescription</li>
+        </ul>
+      </div>
+      <p class="figure" id="research" aria-live="polite">Counting…</p>
+    </div>
   </section>
 
-  <section id="ask">
+  <dl class="facts wrap" id="facts"></dl>
+
+  <section id="ask" class="wrap">
     <h2>Ask a question</h2>
-    <p class="muted">You get a number of patients, never a record. If fewer than 10 match, no number is given.</p>
-    <form id="form">
-      <label class="line">Count
-        <select id="sex"><option value="">all patients</option><option value="F">female patients</option><option value="M">male patients</option></select>
-      </label>
-      <fieldset>
-        <legend>Starting point <span class="muted">(optional)</span></legend>
-        <label class="line"><input type="checkbox" id="use-index"> Measure time from the first record of something</label>
-        <div id="index" class="row" hidden></div>
-      </fieldset>
-      <fieldset>
-        <legend>Conditions <span class="muted">(all must be true)</span></legend>
-        <div id="criteria"></div>
-        <button type="button" id="add" class="plain">Add a condition</button>
-      </fieldset>
-      <button type="submit" id="submit" disabled>Count patients</button>
-    </form>
-    <div id="result" class="result" role="status" hidden></div>
-    <details><summary>Show the API request</summary><pre id="request"></pre></details>
+    <p class="lead">Researchers get a number of patients, never a record. If fewer than 10 match, no number is given.</p>
+    <div class="examples" id="examples" role="group" aria-label="Example questions"><span>Try an example:</span></div>
+    <div class="workspace">
+      <form id="form">
+        <fieldset>
+          <legend>Who to count</legend>
+          <select id="sex" aria-label="Who to count">
+            <option value="">All patients</option><option value="F">Female patients</option><option value="M">Male patients</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>Starting point</legend>
+          <label class="check"><input type="checkbox" id="use-index"> Measure time from the first record of something</label>
+          <div id="index" class="event" hidden></div>
+        </fieldset>
+        <fieldset>
+          <legend>Conditions <small>all must be true</small></legend>
+          <div id="criteria"></div>
+          <button type="button" id="add" class="quiet">Add a condition</button>
+        </fieldset>
+        <button type="submit" id="submit" disabled>Count patients</button>
+      </form>
+      <aside aria-label="Your question and its answer">
+        <h3>Your question</h3>
+        <div id="sentence">Loading the list of diagnoses, drugs and tests…</div>
+        <div id="result" class="result" role="status">Not counted yet</div>
+        <details><summary>API request</summary><pre id="request"></pre></details>
+      </aside>
+    </div>
   </section>
 
-  <section id="quality">
+  <section id="quality" class="wrap">
     <h2>Data quality</h2>
-    <p class="muted" id="audit">Loading the pipeline report…</p>
+    <p class="lead" id="audit">Loading the pipeline report…</p>
     <div class="scroll"><table id="files"></table></div>
     <h3>What each rule did</h3>
+    <div class="examples" id="filters" role="group" aria-label="Show rules"></div>
     <div class="scroll"><table id="rules"></table></div>
   </section>
 </main>
-<footer>Synthetic patients only. Data: Coherent Data Set, MITRE, CC BY 4.0.</footer>
+
+<footer><div class="wrap">Synthetic patients only. Data: Coherent Data Set, MITRE, CC BY 4.0.</div></footer>
 <script src="/static/app.js"></script>
 </body>
 </html>
